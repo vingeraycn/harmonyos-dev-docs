@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 import { promises as fs } from 'node:fs'
-import { createHash } from 'node:crypto'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -32,11 +31,7 @@ function toAbsoluteUrl(url) {
   return url
 }
 
-function chunk(array, size) {
-  const result = []
-  for (let i = 0; i < array.length; i += size) result.push(array.slice(i, i + size))
-  return result
-}
+// 目前不做分页，保持单页纯 HTML，利于爬虫抓取
 
 async function ensureDir(path) {
   await fs.mkdir(path, { recursive: true })
@@ -63,8 +58,10 @@ async function readUrls() {
 }
 
 function buildIndexHtmlList(urls) {
-  const items = urls.map(u => `  <li><a href="${escapeHtml(u)}">${escapeHtml(u)}</a></li>`).join('\n')
-  return `\n<section id="doc-index-section">\n  <h1>HarmonyOS 文档索引</h1>\n  <p>共 ${urls.length} 条链接，生成时间：${new Date().toISOString()}。</p>\n  <nav aria-label="链接列表">\n    <ul>\n${items}\n    </ul>\n  </nav>\n</section>\n`
+  const items = urls
+    .map(u => `      <li class=\"leading-6\"><a class=\"text-blue-600 hover:text-blue-700 hover:underline url-text\" href=\"${escapeHtml(u)}\">${escapeHtml(u)}</a></li>`)
+    .join('\n')
+  return `\n<section id=\"doc-index-section\" class=\"container mx-auto max-w-screen-2xl px-4 py-8\">\n  <header class=\"mb-6\">\n    <h1 class=\"text-2xl font-semibold text-slate-900\">HarmonyOS 文档索引</h1>\n    <p class=\"text-sm text-slate-600 mt-1\">共 ${urls.length} 条链接 · 生成时间：${new Date().toISOString()}\n    </p>\n  </header>\n  <nav aria-label=\"链接列表\">\n    <ul class=\"mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-2\">\n${items}\n    </ul>\n  </nav>\n</section>\n`
 }
 
 function buildSitemapXml(urls) {
